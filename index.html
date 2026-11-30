@@ -6,7 +6,7 @@
 <title>Ballpark Mental Math</title>
 <meta name="theme-color" content="#ECEEE8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#111315" media="(prefers-color-scheme: dark)">
-<meta name="description" content="Estimation mental math drill: get N answers within tolerance before the clock runs out.">
+<meta name="description" content="Mental math drills: quick three-question rounds and a tunable timed estimation mode.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -97,7 +97,45 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--cursor); ou
 
 /* Views */
 .view { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-#setup, #done { overflow-y: auto; }
+#home, #quick, #setup, #prefs, #done { overflow-y: auto; }
+
+/* Home */
+.modes { display: flex; flex-direction: column; gap: 10px; }
+.mode {
+  display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 14px;
+  width: 100%; text-align: left; padding: 18px 16px;
+  border: 1px solid var(--line); border-radius: 14px; background: var(--surface);
+}
+.mode:active { transform: scale(0.99); }
+.mode-name { font-family: var(--font-display); font-weight: 600; font-size: 1.3rem; letter-spacing: -0.01em; }
+.mode-desc { grid-column: 1; font-size: 13.5px; color: var(--muted); }
+.mode-arrow { grid-column: 2; grid-row: 1 / span 2; font-family: var(--font-display); font-size: 1.3rem; color: var(--cursor); }
+.mode.primary { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.mode.primary .mode-desc { color: color-mix(in srgb, var(--paper) 72%, transparent); }
+.back { align-self: flex-start; padding: 6px 10px 6px 0; margin-bottom: -8px; font-family: var(--font-display); font-size: 12.5px; color: var(--muted); }
+
+/* Weak spots */
+.weak-list { list-style: none; margin: 0; padding: 12px 14px; display: flex; flex-direction: column; gap: 9px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.weak-list li { display: grid; grid-template-columns: 7.2em 1fr 5.6em; align-items: center; gap: 10px; font-size: 13px; }
+.weak-list .bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.weak-list .bar i { display: block; height: 100%; background: var(--hit); }
+.weak-list .bar i.low { background: var(--miss); }
+.weak-list .num { font-family: var(--font-display); font-size: 11.5px; text-align: right; color: var(--muted); white-space: nowrap; }
+.weak-list .num b { color: var(--ink); font-weight: 600; }
+
+/* Switches and settings */
+.switch-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 100%; text-align: left; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.switch-row .sw-text { display: flex; flex-direction: column; gap: 2px; }
+.switch-row b { font-size: 14px; font-weight: 600; }
+.switch-row small { font-size: 12.5px; color: var(--muted); }
+.switch { flex: none; position: relative; width: 46px; height: 28px; border-radius: 99px; background: var(--line); transition: background .15s; }
+.switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: var(--surface); box-shadow: 0 1px 2px rgba(0, 0, 0, .25); transition: transform .15s; }
+.switch-row[aria-checked="true"] .switch { background: var(--hit); }
+.switch-row[aria-checked="true"] .switch::after { transform: translateX(18px); }
+.time-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); font-size: 14px; font-weight: 600; }
+input[type="time"] { font: inherit; font-family: var(--font-display); font-weight: 500; color: var(--ink); background: transparent; border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; }
+.note { margin: 0; font-size: 13px; color: var(--muted); }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 
 /* Setup */
 .panel { display: flex; flex-direction: column; gap: 16px; padding-top: 12px; }
@@ -154,13 +192,18 @@ input[type="range"]::-moz-range-thumb {
 .go { background: var(--ink); color: var(--paper); }
 .go:active { transform: scale(0.99); }
 .ghost { border: 1px solid var(--line); background: var(--surface); }
+.ghost.small { padding: 12px 8px; font-size: 13px; }
 .best { font-size: 12.5px; color: var(--muted); text-align: center; }
 
 /* Play */
-.stage { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 14px; padding: 6px 0 10px; }
+.stage { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; padding: 6px 0 10px; }
+/* Centered when it fits, scrolls from the top when it doesn't (justify-content: center would clip the top) */
+.stage > :first-child { margin-top: auto; }
+.stage > :last-child { margin-bottom: auto; }
 .kicker { font-size: 11.5px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); text-align: center; }
 .prob { margin: 0; text-align: center; font-family: var(--font-display); font-weight: 500; font-size: clamp(2.2rem, 12vw, 3.3rem); line-height: 1.1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; text-wrap: balance; }
 .prob.long { font-size: clamp(1.6rem, 8.4vw, 2.4rem); }
+.prob.word { font-family: var(--font-body); font-size: 1.08rem; font-weight: 500; line-height: 1.45; letter-spacing: 0; text-align: left; text-wrap: pretty; }
 .ans { display: flex; align-items: baseline; gap: 8px; padding: 4px 2px 8px; border-bottom: 2px solid var(--ink); font-family: var(--font-display); font-size: 2rem; font-variant-numeric: tabular-nums; min-height: 3.4rem; }
 .ans .approx { color: var(--muted); font-weight: 300; }
 .ans .ans-text { font-weight: 500; letter-spacing: -0.02em; overflow-wrap: anywhere; }
@@ -180,7 +223,9 @@ input[type="range"]::-moz-range-thumb {
 .meter .pin.miss { background: var(--miss); opacity: 1; }
 .axis { display: flex; justify-content: space-between; font-family: var(--font-display); font-size: 10.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .last-text { margin: 0; font-size: 13.5px; color: var(--muted); display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
-.last-text .eq { font-family: var(--font-display); font-size: 12.5px; color: var(--ink); }
+.last-text .eq { font-family: var(--font-display); font-size: 12.5px; color: var(--ink); overflow-wrap: anywhere; }
+.last.exact .meter, .last.exact .axis { display: none; }
+.hint { margin: 0; padding: 6px 10px; font-size: 13px; line-height: 1.4; color: var(--ink); background: var(--surface); border-left: 2px solid var(--cursor); border-radius: 0 8px 8px 0; }
 .chip { font-family: var(--font-display); font-size: 11.5px; font-weight: 600; padding: 2px 7px; border-radius: 99px; white-space: nowrap; }
 .chip.hit { color: var(--hit); background: color-mix(in srgb, var(--hit) 14%, transparent); }
 .chip.miss { color: var(--miss); background: color-mix(in srgb, var(--miss) 14%, transparent); }
@@ -189,13 +234,17 @@ input[type="range"]::-moz-range-thumb {
 .track { display: grid; grid-template-columns: repeat(var(--n, 10), 1fr); gap: 3px; height: 8px; }
 .track span { background: var(--line); border-radius: 2px; transition: background .2s; }
 .track span.on { background: var(--hit); }
-.playbar { display: flex; align-items: center; gap: 10px; padding: 8px 0 10px; font-family: var(--font-display); font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.track span.miss { background: var(--miss); }
+.playbar { display: flex; align-items: center; gap: 6px; padding: 8px 0 10px; font-family: var(--font-display); font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.playbar > * { flex-shrink: 0; }
 .playbar strong { color: var(--ink); font-weight: 600; font-size: 15px; }
-.playbar .sp { flex: 1; }
-.playbar button { padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; font-family: var(--font-display); font-size: 12px; color: var(--ink); background: var(--surface); }
+.playbar .sp { flex: 1 1 0; min-width: 0; }
+.playbar button { padding: 6px 9px; border: 1px solid var(--line); border-radius: 8px; font-family: var(--font-display); font-size: 12px; color: var(--ink); background: var(--surface); }
+@media (max-width: 380px) { .playbar .rw { display: none; } }
+@media (max-height: 700px) { .pad .key { height: clamp(40px, 6.6vh, 50px); } .pad { gap: 6px; } .stage { gap: 8px; } .playbar { padding: 6px 0 8px; } }
 
 .pad { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; user-select: none; -webkit-user-select: none; }
-.key { height: clamp(48px, 8.2vh, 64px); border-radius: 12px; border: 1px solid var(--line); background: var(--surface); font-family: var(--font-display); font-size: 1.5rem; font-weight: 500; display: flex; align-items: center; justify-content: center; transition: background .08s; }
+.key { height: clamp(44px, 8.2vh, 64px); border-radius: 12px; border: 1px solid var(--line); background: var(--surface); font-family: var(--font-display); font-size: 1.5rem; font-weight: 500; display: flex; align-items: center; justify-content: center; transition: background .08s; }
 .key:active { background: var(--line); }
 .key.suf { font-size: 1.05rem; color: var(--muted); background: transparent; }
 .key.go-key { background: var(--ink); color: var(--paper); border-color: var(--ink); font-size: 1rem; font-weight: 700; letter-spacing: 0.06em; }
@@ -207,6 +256,7 @@ input[type="range"]::-moz-range-thumb {
 .verdict { font-size: 11.5px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; }
 .verdict.win { color: var(--hit); }
 .verdict.lose { color: var(--miss); }
+.verdict.neutral { color: var(--ink); }
 .score-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: -8px; }
 .big { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
 .big span:first-child { font-family: var(--font-display); font-weight: 600; font-size: 4rem; line-height: 0.95; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
@@ -223,9 +273,10 @@ input[type="range"]::-moz-range-thumb {
 .stats dd small { font-family: var(--font-body); font-size: 12px; color: var(--muted); font-weight: 400; margin-left: 4px; }
 .review { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .review li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
-.review .q { display: flex; flex-direction: column; min-width: 0; }
-.review .q span:first-child { font-family: var(--font-display); font-size: 13.5px; }
-.review .q span:last-child { font-size: 12.5px; color: var(--muted); }
+.review .q { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.review .q span:first-child { font-family: var(--font-display); font-size: 13.5px; overflow-wrap: anywhere; }
+.review .q span:nth-child(2) { font-size: 12.5px; color: var(--muted); }
+.review .q .rtip { font-size: 12.5px; color: var(--ink); }
 .review .empty { color: var(--muted); font-size: 14px; }
 .actions { display: flex; flex-direction: column; gap: 8px; padding-bottom: 8px; }
 
@@ -239,17 +290,77 @@ input[type="range"]::-moz-range-thumb {
   <header class="top">
     <div class="brand">
       <span class="mark">BALLPARK</span>
-      <span class="cfg" id="cfgLabel">10 in 2:00 · ±15%</span>
+      <span class="cfg" id="cfgLabel">Mental math</span>
     </div>
     <div class="clock" id="clock">2:00</div>
   </header>
   <div class="scale" aria-hidden="true"><div class="fill" id="fill"></div><div class="hair" id="hair"></div></div>
 
-  <!-- Setup -->
-  <main class="view" id="setup">
+  <!-- Home -->
+  <main class="view" id="home">
     <section class="panel">
+      <h1 class="lead">Pick a drill.</h1>
+      <p class="sub">Quick is three questions for a spare minute. Advanced is a timed estimation round you can tune.</p>
+      <div class="modes">
+        <button type="button" class="mode primary" id="goQuick">
+          <span class="mode-name">Quick</span>
+          <span class="mode-desc">3 questions. Add, subtract, multiply, divide and percent.</span>
+          <span class="mode-arrow" aria-hidden="true">→</span>
+        </button>
+        <button type="button" class="mode" id="goAdvanced">
+          <span class="mode-name">Advanced</span>
+          <span class="mode-desc">Timed estimation. Squares, fractions and market sizing too.</span>
+          <span class="mode-arrow" aria-hidden="true">→</span>
+        </button>
+      </div>
+
+      <div class="field" id="weak">
+        <span class="label">Weak spots</span>
+        <ul class="weak-list" id="weakList"></ul>
+        <button type="button" class="ghost" id="drillBtn" hidden></button>
+        <p class="note" id="weakNote"></p>
+      </div>
+
+      <button type="button" class="ghost small" id="goPrefs">Settings and reminder</button>
+    </section>
+  </main>
+
+  <!-- Quick setup -->
+  <main class="view" id="quick" hidden>
+    <section class="panel">
+      <button type="button" class="back" id="quickBack">← Home</button>
+      <h1 class="lead">Three questions.</h1>
+      <p class="sub" id="qSub"></p>
+
+      <div class="field">
+        <span class="label" id="lblQLevel">Difficulty</span>
+        <div class="seg" role="radiogroup" aria-labelledby="lblQLevel" id="qLevels">
+          <button type="button" role="radio" id="qEasy" data-val="easy">Easy<small></small></button>
+          <button type="button" role="radio" id="qMedium" data-val="medium">Medium<small></small></button>
+          <button type="button" role="radio" id="qHard" data-val="hard">Hard<small></small></button>
+        </div>
+      </div>
+
+      <button type="button" class="switch-row" role="switch" id="qEst" aria-checked="false">
+        <span class="sw-text"><b>Estimation</b><small>Bigger numbers. Within ±10% counts.</small></span>
+        <span class="switch" aria-hidden="true"></span>
+      </button>
+
+      <p class="note">Miss one and you get a retry of the same type, with a tip. Retries don't change your score.</p>
+
+      <div class="startwrap">
+        <button type="button" class="go" id="qStart">Start</button>
+        <div class="best" id="qBest"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Advanced setup -->
+  <main class="view" id="setup" hidden>
+    <section class="panel">
+      <button type="button" class="back" id="setupBack">← Home</button>
       <h1 class="lead" id="lead">Get 10 right in 2:00.</h1>
-      <p class="sub" id="sub">Right means within ±15% of the exact answer. Misses don't end the round, they just cost you time.</p>
+      <p class="sub" id="sub"></p>
 
       <div class="field">
         <span class="label" id="lblPreset">Difficulty</span>
@@ -290,12 +401,24 @@ input[type="range"]::-moz-range-thumb {
       </div>
 
       <div class="field">
+        <span class="label" id="lblMiss">Miss limit</span>
+        <div class="seg" role="radiogroup" aria-labelledby="lblMiss" id="missSeg">
+          <button type="button" role="radio" data-val="0">Off<small>misses cost time</small></button>
+          <button type="button" role="radio" data-val="3">3<small>wrong answers</small></button>
+          <button type="button" role="radio" data-val="5">5<small>wrong answers</small></button>
+        </div>
+      </div>
+
+      <div class="field">
         <span class="label" id="lblOps">Problems</span>
         <div class="chips" id="ops" role="group" aria-labelledby="lblOps">
-          <button type="button" id="opMul" data-op="mul">×<small>Multiply</small></button>
-          <button type="button" id="opDiv" data-op="div">÷<small>Divide</small></button>
-          <button type="button" id="opPct" data-op="pct">%<small>Percent</small></button>
-          <button type="button" id="opChain" data-op="chain">×÷<small>Chain</small></button>
+          <button type="button" data-op="mul">×<small>Multiply</small></button>
+          <button type="button" data-op="div">÷<small>Divide</small></button>
+          <button type="button" data-op="pct">%<small>Percent</small></button>
+          <button type="button" data-op="chain">×÷<small>Chain</small></button>
+          <button type="button" data-op="sq">x²<small>Squares</small></button>
+          <button type="button" data-op="frac">a/b<small>Fractions</small></button>
+          <button type="button" data-op="market">$<small>Market</small></button>
         </div>
       </div>
 
@@ -306,45 +429,81 @@ input[type="range"]::-moz-range-thumb {
     </section>
   </main>
 
+  <!-- Settings -->
+  <main class="view" id="prefs" hidden>
+    <section class="panel">
+      <button type="button" class="back" id="prefsBack">← Home</button>
+      <h1 class="lead">Settings.</h1>
+
+      <button type="button" class="switch-row" role="switch" id="pHaptics" aria-checked="true">
+        <span class="sw-text"><b>Vibration</b><small>A short buzz for right, a double buzz for wrong.</small></span>
+        <span class="switch" aria-hidden="true"></span>
+      </button>
+
+      <div class="field">
+        <span class="label">Daily reminder</span>
+        <button type="button" class="switch-row" role="switch" id="pRemind" aria-checked="false">
+          <span class="sw-text"><b>Notify me</b><small>If I haven't done a round by this time.</small></span>
+          <span class="switch" aria-hidden="true"></span>
+        </button>
+        <label class="time-row" for="pTime">Time<input type="time" id="pTime" value="19:00"></label>
+        <p class="note" id="remindNote"></p>
+        <span class="label" style="margin-top: 6px">Or add it to your calendar</span>
+        <div class="row2">
+          <button type="button" class="ghost small" id="calGoogle">Google Calendar</button>
+          <button type="button" class="ghost small" id="calIcs">Other (.ics)</button>
+        </div>
+        <p class="note">A daily calendar event at your chosen time. Always on time, no app needed.</p>
+      </div>
+
+      <div class="field">
+        <span class="label">Stats</span>
+        <button type="button" class="ghost small" id="resetStats">Reset weak-spot stats</button>
+      </div>
+    </section>
+  </main>
+
   <!-- Play -->
   <main class="view" id="play" hidden>
     <div class="stage">
       <div class="kicker" id="kicker">Multiply</div>
       <p class="prob" id="prob">759 × 46</p>
       <div class="ans" id="ans">
-        <span class="approx">≈</span><span class="ans-text" id="ansText"></span><span class="caret"></span><span class="unit" id="ansUnit"></span>
+        <span class="approx" id="approx">≈</span><span class="ans-text" id="ansText"></span><span class="caret"></span><span class="unit" id="ansUnit"></span>
         <span class="tol" id="ansTol">±15%</span>
       </div>
-      <div class="last">
+      <div class="last" id="lastWrap">
         <div class="meter" aria-hidden="true"><div class="zone"></div><div class="center"></div><div class="pin" id="pin"></div></div>
         <div class="axis" aria-hidden="true"><span id="axL">−30%</span><span>exact</span><span id="axR">+30%</span></div>
         <p class="last-text" id="lastText" aria-live="polite">Your last answer lands on this scale. Green means it counted.</p>
+        <p class="hint" id="hint" hidden></p>
       </div>
     </div>
     <div class="track" id="track" aria-hidden="true"></div>
     <div class="playbar">
-      <span><strong id="liveHits">0</strong>/<span id="liveTarget">10</span> right</span>
+      <span><strong id="liveHits">0</strong>/<span id="liveTarget">10</span><span class="rw"> right</span></span>
       <span class="chip skip" id="paceChip">on pace</span>
+      <span class="chip miss" id="missChip" hidden></span>
       <span class="sp"></span>
       <button type="button" id="skipBtn">Skip</button>
       <button type="button" id="endBtn">End</button>
     </div>
     <div class="pad" id="pad">
-      <button type="button" class="key" id="k1" data-k="1">1</button>
-      <button type="button" class="key" id="k2" data-k="2">2</button>
-      <button type="button" class="key" id="k3" data-k="3">3</button>
-      <button type="button" class="key suf" id="kK" data-k="K" aria-label="Thousand">K</button>
-      <button type="button" class="key" id="k4" data-k="4">4</button>
-      <button type="button" class="key" id="k5" data-k="5">5</button>
-      <button type="button" class="key" id="k6" data-k="6">6</button>
-      <button type="button" class="key suf" id="kM" data-k="M" aria-label="Million">M</button>
-      <button type="button" class="key" id="k7" data-k="7">7</button>
-      <button type="button" class="key" id="k8" data-k="8">8</button>
-      <button type="button" class="key" id="k9" data-k="9">9</button>
-      <button type="button" class="key suf" id="kB" data-k="B" aria-label="Billion">B</button>
-      <button type="button" class="key" id="kDot" data-k=".">.</button>
-      <button type="button" class="key" id="k0" data-k="0">0</button>
-      <button type="button" class="key" id="kBack" data-k="back" aria-label="Delete">
+      <button type="button" class="key" data-k="1">1</button>
+      <button type="button" class="key" data-k="2">2</button>
+      <button type="button" class="key" data-k="3">3</button>
+      <button type="button" class="key suf" data-k="K" aria-label="Thousand">K</button>
+      <button type="button" class="key" data-k="4">4</button>
+      <button type="button" class="key" data-k="5">5</button>
+      <button type="button" class="key" data-k="6">6</button>
+      <button type="button" class="key suf" data-k="M" aria-label="Million">M</button>
+      <button type="button" class="key" data-k="7">7</button>
+      <button type="button" class="key" data-k="8">8</button>
+      <button type="button" class="key" data-k="9">9</button>
+      <button type="button" class="key suf" data-k="B" aria-label="Billion">B</button>
+      <button type="button" class="key" data-k=".">.</button>
+      <button type="button" class="key" data-k="0">0</button>
+      <button type="button" class="key" data-k="back" aria-label="Delete">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 5H9l-6 7 6 7h12z"/><path d="M17 9.5l-5 5M12 9.5l5 5"/></svg>
       </button>
       <button type="button" class="key go-key" id="kGo" data-k="go">GO</button>
@@ -364,7 +523,7 @@ input[type="range"]::-moz-range-thumb {
         <p id="tipText"></p>
         <button type="button" id="tipBtn" hidden></button>
       </div>
-      <dl class="stats">
+      <dl class="stats" id="stats">
         <div><dt>Accuracy</dt><dd id="stAcc">–</dd></div>
         <div><dt>Avg error</dt><dd id="stErr">–</dd></div>
         <div><dt>Best streak</dt><dd id="stStreak">0</dd></div>
@@ -398,7 +557,8 @@ input[type="range"]::-moz-range-thumb {
   };
   const LIMITS = { size: [1, 5, 1], tol: [5, 25, 5], target: [5, 30, 1], time: [30, 300, 15] };
   const SIZE_EX = ['', '759 × 6', '759 × 46', '7,594 × 46', '4.7M × 380', '3.82B × 467'];
-  const DEF = Object.assign({ ops: ['mul', 'div', 'pct'] }, PRESETS.medium);
+  const ADV_OPS = ['mul', 'div', 'pct', 'chain', 'sq', 'frac', 'market'];
+  const DEF = Object.assign({ ops: ['mul', 'div', 'pct'], misses: 0 }, PRESETS.medium);
 
   const settings = Object.assign({}, DEF, store.get('ballpark:v2:settings', {}));
   Object.keys(LIMITS).forEach((k) => {
@@ -406,9 +566,15 @@ input[type="range"]::-moz-range-thumb {
     let v = Number(settings[k]); if (!isFinite(v)) v = DEF[k];
     settings[k] = Math.min(hi, Math.max(lo, Math.round(v / st) * st));
   });
-  if (!Array.isArray(settings.ops) || !settings.ops.length) settings.ops = DEF.ops.slice();
+  if (![0, 3, 5].includes(settings.misses)) settings.misses = 0;
+  settings.ops = Array.isArray(settings.ops) ? settings.ops.filter((o) => ADV_OPS.includes(o)) : [];
+  if (!settings.ops.length) settings.ops = DEF.ops.slice();
   const save = () => store.set('ballpark:v2:settings', settings);
   const presetOf = () => Object.keys(PRESETS).find((p) => ['size', 'tol', 'target', 'time'].every((k) => PRESETS[p][k] === settings[k])) || 'custom';
+
+  const prefs = Object.assign({ haptics: true, reminder: false, remindAt: '19:00' }, store.get('ballpark:v2:prefs', {}));
+  if (!/^\d{2}:\d{2}$/.test(prefs.remindAt)) prefs.remindAt = '19:00';
+  const savePrefs = () => store.set('ballpark:v2:prefs', prefs);
 
   /* ---------- number helpers ---------- */
   const rnd = Math.random;
@@ -428,12 +594,65 @@ input[type="range"]::-moz-range-thumb {
   const fmtAns = (x) => Math.abs(x) >= 1e5 ? compact(x) : full(sig(x, 4));
   const pctInt = () => { let p; do { p = rint(3, 97); } while (p % 5 === 0); return p; };
   const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-  const P = (kind, text, answer, unit = '') => ({ kind, text, answer, unit });
+  const P = (kind, text, answer, unit = '', x = {}) => Object.assign({ kind, text, answer, unit }, x);
   const F = (L) => (L >= 4 ? compact : full);
-  const KIND = { mul: 'Multiply', div: 'Divide', pct: 'Percent', pctOf: 'What % is', chain: 'Chain' };
+  const gcd = (a, b) => (b ? gcd(b, a % b) : a);
+  const KIND = { add: 'Add', sub: 'Subtract', mul: 'Multiply', div: 'Divide', pct: 'Percent', pctOf: 'What % is', chain: 'Chain', sq: 'Square', frac: 'Fraction', fracPct: 'Fraction as %', market: 'Market sizing' };
+  const OP_NAME = { add: 'Add', sub: 'Subtract', mul: 'Multiply', div: 'Divide', pct: 'Percent', chain: 'Chain', sq: 'Squares', frac: 'Fractions', market: 'Market sizing' };
+  const shuffle = (arr) => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rint(0, i); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
   /* ---------- problem generators, by number size 1 to 5 ---------- */
   const scaleN = (L) => [0, () => rintU(40, 990), () => rintU(140, 9800), () => rintU(10200, 98900), () => sig(logU(2e4, 9e8), 3), () => sig(logU(1e8, 9e11), 3)][L]();
+  // Market sizing helpers: a value near base, rounder at small sizes; a share in %; a compact display
+  const mv = (base, L) => sig(base * (0.7 + rnd() * 0.6), L <= 1 ? 1 : L <= 3 ? 2 : 3);
+  const mp = (lo, hi, L) => (L <= 2 ? rint(lo / 5, hi / 5) * 5 : rint(lo, hi));
+  const nm = (x) => (Math.abs(x) >= 1e6 ? compact(x) : full(sig(x, 3)));
+  const usd = (x) => '$' + nm(x);
+  const MARKET = [
+    (L) => {
+      const pop = mv(260e6, L), share = mp(10, 30, L), fee = mv(45, L);
+      const members = pop * share / 100, month = members * fee, ans = month * 12;
+      return [`${nm(pop)} adults. ${share}% have a gym membership at $${full(fee)} a month. Yearly gym revenue in $?`, ans,
+        `${nm(pop)} × ${share}% = ${nm(members)} members. × $${full(fee)} = ${usd(month)} a month, × 12 → ${usd(ans)}`];
+    },
+    (L) => {
+      const hh = mv(28e6, L), share = mp(20, 45, L), spend = mv(60, L);
+      const dogs = hh * share / 100, month = dogs * spend, ans = month * 12;
+      return [`${nm(hh)} households. ${share}% own a dog and spend $${full(spend)} a month on dog food. Yearly dog food market in $?`, ans,
+        `${nm(hh)} × ${share}% = ${nm(dogs)} dog homes. × $${full(spend)} = ${usd(month)} a month, × 12 → ${usd(ans)}`];
+    },
+    (L) => {
+      const phones = mv(6.8e9, L), years = rint(2, 4), price = mv(350, L);
+      const sold = phones / years, ans = sold * price;
+      return [`${nm(phones)} smartphones in use, each replaced every ${years} years at $${full(price)}. Yearly smartphone sales in $?`, ans,
+        `${nm(phones)} ÷ ${years} = ${nm(sold)} sold a year. × $${full(price)} → ${usd(ans)}`];
+    },
+    (L) => {
+      const city = mv(8.3e6, L), share = mp(30, 60, L), price = mv(4, L);
+      const buyers = city * share / 100, day = buyers * price, ans = day * 365;
+      return [`A city of ${nm(city)} people. ${share}% buy one coffee a day at $${full(price)}. Yearly coffee spend in $?`, ans,
+        `${nm(city)} × ${share}% = ${nm(buyers)} buyers. × $${full(price)} = ${usd(day)} a day, × 365 → ${usd(ans)}`];
+    },
+    (L) => {
+      const cars = mv(290e6, L), miles = mv(12000, L), mpg = L <= 2 ? rint(4, 7) * 5 : rint(20, 35);
+      const per = miles / mpg, ans = cars * per;
+      return [`${nm(cars)} cars, each driven ${full(miles)} miles a year at ${mpg} miles per gallon. Gallons of gas used a year?`, ans,
+        `${full(miles)} ÷ ${mpg} = ${nm(per)} gallons a car. × ${nm(cars)} cars → ${nm(ans)}`];
+    },
+    (L) => {
+      const hh = mv(130e6, L), share = mp(50, 85, L), subs = L <= 2 ? rint(2, 4) : rint(15, 40) / 10, fee = mv(13, L);
+      const homes = hh * share / 100, month = homes * subs * fee, ans = month * 12;
+      return [`${nm(hh)} households. ${share}% stream video, with ${subs} services each at $${full(fee)} a month. Yearly streaming revenue in $?`, ans,
+        `${nm(hh)} × ${share}% = ${nm(homes)} homes. × ${subs} × $${full(fee)} = ${usd(month)} a month, × 12 → ${usd(ans)}`];
+    },
+    (L) => {
+      const births = mv(3.6e6, L), per = mv(2500, L), price = mv(0.25, L);
+      const babies = births * 2, ans = babies * per * price;
+      return [`${nm(births)} babies born a year. Each uses ${full(per)} diapers a year for 2 years, at $${full(price)} a diaper. Yearly diaper market in $?`, ans,
+        `${nm(births)} × 2 = ${nm(babies)} babies in diapers. × ${full(per)} = ${nm(babies * per)} diapers, × $${full(price)} → ${usd(ans)}`];
+    }
+  ];
+
   const GEN = {
     mul(L) {
       let a, b;
@@ -442,7 +661,7 @@ input[type="range"]::-moz-range-thumb {
       else if (L === 3) { if (rnd() < 0.5) { a = rintU(1020, 9890); b = rintU(12, 89); } else { a = rintU(102, 989); b = rintU(102, 989); } }
       else if (L === 4) { a = sig(logU(1.2e4, 9.8e6), rint(2, 3)); b = rintU(12, 980); }
       else { a = sig(logU(1.2e6, 9.8e9), 3); b = rintU(102, 980); }
-      return P('mul', `${F(L)(a)} × ${full(b)}`, a * b);
+      return P('mul', `${F(L)(a)} × ${full(b)}`, a * b, '', { a, b });
     },
     div(L) {
       let a, d;
@@ -451,17 +670,17 @@ input[type="range"]::-moz-range-thumb {
       else if (L === 3) { d = rintU(12, 480); a = rint(40, 990) * d + rint(1, d - 1); }
       else if (L === 4) { a = sig(logU(5e4, 9e8), 3); d = rintU(13, 970); }
       else { a = sig(logU(1e8, 9e11), 3); d = rintU(102, 980); }
-      return P('div', `${F(L)(a)} ÷ ${full(d)}`, a / d);
+      return P('div', `${F(L)(a)} ÷ ${full(d)}`, a / d, '', { a, b: d });
     },
     pct(L) {
       if (rnd() < 0.6) {
         const p = L === 1 ? rint(1, 19) * 5 : L === 5 ? rint(3, 97) + rint(1, 9) / 10 : pctInt();
         const n = scaleN(L);
-        return P('pct', `${p}% of ${F(L)(n)}`, p * n / 100);
+        return P('pct', `${p}% of ${F(L)(n)}`, p * n / 100, '', { a: p, b: n });
       }
       const y = scaleN(L);
       const x = L <= 3 ? Math.max(1, Math.round(y * (0.04 + rnd() * 0.86))) : sig(y * (0.03 + rnd() * 0.8), 3);
-      return P('pctOf', `${F(L)(x)} of ${F(L)(y)}`, 100 * x / y, '%');
+      return P('pctOf', `${F(L)(x)} of ${F(L)(y)}`, 100 * x / y, '%', { a: x, b: y });
     },
     chain(L) {
       let a, b, c;
@@ -470,20 +689,290 @@ input[type="range"]::-moz-range-thumb {
       else if (L === 3) { a = rintU(1020, 9890); b = rintU(12, 89); c = rintU(12, 98); }
       else if (L === 4) { a = sig(logU(1e5, 5e8), 2); b = rintU(12, 95); c = rintU(13, 480); }
       else { a = sig(logU(1e7, 9e10), 3); b = rintU(12, 980); c = rintU(13, 980); }
-      return P('chain', `${F(L)(a)} × ${full(b)} ÷ ${full(c)}`, a * b / c);
+      return P('chain', `${F(L)(a)} × ${full(b)} ÷ ${full(c)}`, a * b / c, '', { a, b, c });
+    },
+    sq(L) {
+      const a = L === 1 ? rintU(13, 99) : L === 2 ? rintU(102, 999) : L === 3 ? rintU(1020, 9890) : L === 4 ? sig(logU(1.2e4, 9.8e5), 2) : sig(logU(1.2e5, 3e6), 3);
+      return P('sq', `${F(L)(a)}²`, a * a, '', { a });
+    },
+    frac(L) {
+      const DENS = [null, [2, 3, 4, 5, 8, 10], [3, 6, 7, 8, 9, 12, 16], [7, 9, 11, 12, 13, 15, 16, 24]];
+      let d, n;
+      if (L <= 3) { d = DENS[L][rint(0, DENS[L].length - 1)]; do { n = rint(1, d - 1); } while (gcd(n, d) !== 1); }
+      else if (L === 4) { d = rint(13, 60); n = rint(2, d - 1); }
+      else { d = rint(110, 990); n = rint(12, d - 1); }
+      if (rnd() < 0.5) return P('fracPct', `${n}/${d} as %`, 100 * n / d, '%', { a: n, b: d });
+      const x = scaleN(L);
+      return P('frac', `${n}/${d} of ${F(L)(x)}`, n * x / d, '', { a: n, b: d, c: x });
+    },
+    market(L) {
+      const [text, ans, tip] = MARKET[rint(0, MARKET.length - 1)](L);
+      return P('market', text, ans, '', { steps: tip });
     }
   };
 
+  /* ---------- quick mode: 3 questions, levels 1 to 3 ---------- */
+  const QLEVELS = { easy: 1, medium: 2, hard: 3 };
+  const QOPS = ['add', 'sub', 'mul', 'div', 'pct'];
+  const QN = 3, QTOL = 10;
+  const QEX = { exact: ['', '7 × 9', '64 × 8', '47 × 23'], est: ['', '759 × 6', '759 × 46', '7,594 × 46'] };
+
+  // Exact mode: clean numbers, every answer is a whole number
+  const QX = {
+    add(L) {
+      const [a, b] = L === 1 ? [rint(12, 89), rint(12, 89)] : L === 2 ? [rint(120, 899), rint(23, 899)] : [rint(1200, 8999), rint(230, 8999)];
+      return P('add', `${full(a)} + ${full(b)}`, a + b, '', { a, b });
+    },
+    sub(L) {
+      let a, b;
+      if (L === 1) { a = rint(30, 99); b = rint(11, a - 6); }
+      else if (L === 2) { a = rint(200, 999); b = rint(23, a - 20); }
+      else { a = rint(2000, 9999); b = rint(230, a - 100); }
+      return P('sub', `${full(a)} − ${full(b)}`, a - b, '', { a, b });
+    },
+    mul(L) {
+      let a, b;
+      if (L === 1) { a = rint(3, 12); b = rint(3, 12); }
+      else if (L === 2) { a = rintU(12, 99); b = rint(3, 9); }
+      else { a = rintU(12, 99); b = rintU(12, 49); }
+      return P('mul', `${full(a)} × ${full(b)}`, a * b, '', { a, b });
+    },
+    div(L) {
+      let d, q;
+      if (L === 1) { d = rint(2, 12); q = rint(2, 12); }
+      else if (L === 2) { d = rint(3, 9); q = rint(12, 99); }
+      else { d = rint(11, 29); q = rint(12, 99); }
+      return P('div', `${full(d * q)} ÷ ${full(d)}`, q, '', { a: d * q, b: d });
+    },
+    pct(L) {
+      let p, n;
+      if (L === 1) { p = [10, 20, 25, 50, 75][rint(0, 4)]; n = rint(2, 20) * 20; }
+      else if (L === 2) { p = rint(1, 19) * 5; n = rint(2, 25) * 20; }
+      else { do { p = rint(3, 97); n = rint(3, 60) * 50; } while ((p * n) % 100 !== 0 || p % 5 === 0); }
+      return P('pct', `${p}% of ${full(n)}`, p * n / 100, '', { a: p, b: n });
+    }
+  };
+  // Estimation mode: messier numbers, within ±10% counts. Reuses the advanced generators at sizes 1 to 3.
+  const QR = [null, [102, 989], [1020, 9890], [10200, 98900]];
+  const QE = {
+    add(L) { const [lo, hi] = QR[L]; const a = rintU(lo, hi), b = rintU(lo, hi); return P('add', `${full(a)} + ${full(b)}`, a + b, '', { a, b }); },
+    sub(L) {
+      const [lo, hi] = QR[L]; const a = rintU(lo * 2, hi);
+      const b = rintU(Math.round(a * 0.2), Math.round(a * 0.7)); // keeps the difference large enough for a 10% band to mean something
+      return P('sub', `${full(a)} − ${full(b)}`, a - b, '', { a, b });
+    },
+    mul: (L) => GEN.mul(L),
+    div: (L) => GEN.div(L),
+    pct: (L) => GEN.pct(L)
+  };
+
+  /* ---------- tips: a mental method for each problem, ending on the result ---------- */
+  // Leading digits as m × 10^e. Two figures, or three when it starts with 1, where rounding to two costs the most.
+  const lead = (x) => {
+    const e = Math.floor(Math.log10(x)), raw = x / Math.pow(10, e);
+    const m = sig(raw, raw < 2 ? 3 : 2);
+    return m >= 10 ? { m: m / 10, e: e + 1 } : { m, e };
+  };
+  const powTxt = (e) => (e >= 6 ? compact(Math.pow(10, e)) : full(Math.pow(10, e)));
+  const est3 = (x) => fmtAns(sig(x, 3));
+  const sgn = (d) => (d > 0 ? '+' : '−');
+
+  function pctTip(p, n, f) {
+    const ans = p * n / 100;
+    if (p === 50) return `50% is half: ${f(n)} ÷ 2 = ${f(ans)}`;
+    if (p === 25) return `25% is a quarter: ${f(n)} ÷ 4 = ${f(ans)}`;
+    if (p === 75) return `75% is three quarters: ${f(n)} ÷ 4 = ${f(n / 4)}, × 3 = ${f(ans)}`;
+    const tens = Math.floor(p / 10) * 10, rest = Math.round((p - tens) * 10) / 10, ten = n / 10;
+    const parts = [];
+    if (tens) parts.push(`10% of ${f(n)} is ${f(ten)}` + (tens > 10 ? `, so ${tens}% is ${f(ten * tens / 10)}` : ''));
+    if (rest === 5) parts.push(`5% is half of 10%: ${f(ten / 2)}`);
+    else if (rest) parts.push(`1% ${tens ? 'is' : `of ${f(n)} is`} ${f(n / 100)}, so ${rest}% is ${f(n / 100 * rest)}`);
+    if (tens && rest) parts.push(`Together ${f(ans)}`);
+    return parts.join('. ');
+  }
+  function tensOfTip(a, b, f) {
+    // "a out of b as a %": count how many tenths of b fit into a
+    return `10% of ${f(b)} is ${f(b / 10)}. ${f(a)} is about ${full(sig(a / (b / 10), 2))} of those → ${full(sig(100 * a / b, 2))}%`;
+  }
+
+  function exactTip(p) {
+    const { a, b } = p;
+    if (p.kind === 'add' || p.kind === 'sub') {
+      const base = b >= 1000 ? 100 : 10, B = Math.round(b / base) * base, d = B - b, add = p.kind === 'add';
+      const step = add ? a + B : a - B;
+      if (!d) return `${full(a)} ${add ? '+' : '−'} ${full(B)} = ${full(p.answer)}`;
+      return add
+        ? `Add ${full(B)}, then ${d > 0 ? 'take away' : 'add'} ${Math.abs(d)}: ${full(a)} + ${full(B)} = ${full(step)}, ${d > 0 ? '−' : '+'} ${Math.abs(d)} = ${full(p.answer)}`
+        : `Take away ${full(B)}, then ${d > 0 ? 'add back' : 'take away'} ${Math.abs(d)}: ${full(a)} − ${full(B)} = ${full(step)}, ${d > 0 ? '+' : '−'} ${Math.abs(d)} = ${full(p.answer)}`;
+    }
+    if (p.kind === 'mul') {
+      if (a <= 12 && b <= 12) {
+        const x = Math.min(a, b), y = Math.max(a, b);
+        if (y < 6) return `Count up in ${y}s: ${Array.from({ length: x }, (_, i) => y * (i + 1)).join(', ')}`;
+        if (y === 10) return `${x} × 10 = ${x * 10}`;
+        const d = y - 10;
+        return `${x} × ${y} = ${x} × 10 ${sgn(d)} ${x} × ${Math.abs(d)} = ${x * 10} ${sgn(d)} ${x * Math.abs(d)} = ${p.answer}`;
+      }
+      const splitB = b >= 10, s = splitB ? b : a, o = splitB ? a : b, t = s - (s % 10), u = s % 10;
+      if (!u) return `${o} × ${t / 10} = ${full(o * t / 10)}, add a zero → ${full(p.answer)}`;
+      const left = splitB ? `${o} × ${t} + ${o} × ${u}` : `${t} × ${o} + ${u} × ${o}`;
+      return `${full(a)} × ${full(b)} = ${left} = ${full(o * t)} + ${full(o * u)} = ${full(p.answer)}`;
+    }
+    if (p.kind === 'div') {
+      const q = p.answer, t = q - (q % 10), u = q % 10;
+      if (q <= 12) return `${b} × ${q} = ${full(a)}, so ${full(a)} ÷ ${b} = ${q}`;
+      if (!u) return `${b} × ${t} = ${full(a)}, so the answer is ${q}`;
+      return `Split ${full(a)} into ${full(b * t)} + ${full(b * u)}. That is ${t} + ${u} lots of ${b} → ${q}`;
+    }
+    if (p.kind === 'pct') return pctTip(a, b, full);
+    return '';
+  }
+
+  function estTip(p) {
+    const { a, b, c } = p;
+    switch (p.kind) {
+      case 'add': {
+        const R = Math.pow(10, Math.floor(Math.log10(Math.max(a, b))) - 1), ra = Math.round(a / R) * R, rb = Math.round(b / R) * R;
+        return `Round to 2 figures: ${full(ra)} + ${full(rb)} = ${full(ra + rb)}`;
+      }
+      case 'sub': {
+        const R = Math.pow(10, Math.floor(Math.log10(a)) - 2), ra = Math.round(a / R) * R, rb = Math.round(b / R) * R;
+        return `Round to 3 figures: ${full(ra)} − ${full(rb)} = ${full(ra - rb)}`;
+      }
+      case 'mul': {
+        const A = lead(a), B = lead(b), mm = sig(A.m * B.m, 2), e = A.e + B.e;
+        return `Leading digits: ${full(A.m)} × ${full(B.m)} ≈ ${full(mm)}${e ? `, then × ${powTxt(e)}` : ''} → ${fmtAns(mm * Math.pow(10, e))}`;
+      }
+      case 'div': {
+        const A = lead(a), B = lead(b), q = sig(A.m / B.m, 2), e = A.e - B.e;
+        return `Leading digits: ${full(A.m)} ÷ ${full(B.m)} ≈ ${full(q)}${e > 0 ? `, then × ${powTxt(e)}` : e < 0 ? `, then ÷ ${powTxt(-e)}` : ''} → ${fmtAns(q * Math.pow(10, e))}`;
+      }
+      case 'pct': return pctTip(a, b, est3);
+      case 'pctOf': return tensOfTip(a, b, est3);
+      case 'chain': {
+        const r = sig(b / c, 2);
+        return `Divide first: ${full(b)} ÷ ${full(c)} ≈ ${full(r)}. Then ${est3(a)} × ${full(r)} → ${fmtAns(a * r)}`;
+      }
+      case 'sq': {
+        if (a < 100) {
+          const r = Math.round(a / 10) * 10, d = a - r;
+          if (!d) return `${a}² = ${full(a * a)}`;
+          return `${a}² = ${r} × ${2 * a - r} + ${Math.abs(d)}² = ${full(r * (2 * a - r))} + ${d * d} = ${full(a * a)}`;
+        }
+        const A = lead(a), mm = sig(A.m * A.m, 2), e = 2 * A.e;
+        return `Leading digits: ${full(A.m)}² ≈ ${full(mm)}, then × ${powTxt(e)} → ${fmtAns(mm * Math.pow(10, e))}`;
+      }
+      case 'fracPct':
+        if (b > 16) return tensOfTip(a, b, est3);
+        return `1/${b} is ${full(sig(100 / b, 3))}%` + (a > 1 ? `, so ${a}/${b} is ${full(sig(100 * a / b, 3))}%` : '');
+      case 'frac':
+        return `1/${b} of ${est3(c)} is ${est3(c / b)}` + (a > 1 ? `, so ${a}/${b} is ${est3(c / b * a)}` : '');
+      case 'market': return p.steps;
+    }
+    return '';
+  }
+  const tipFor = (p) => (p.exact ? exactTip(p) : estTip(p));
+
   /* ---------- state ---------- */
-  const S = { phase: 'setup', prob: null, buf: '', results: [], hits: 0, streak: 0, bestStreak: 0, startAt: 0, endAt: 0, winAt: 0, shownAt: 0, timer: null, cfg: null };
+  const S = { phase: 'home', prob: null, buf: '', results: [], hits: 0, scored: 0, misses: 0, retryNext: null, streak: 0, bestStreak: 0, startAt: 0, endAt: 0, winAt: 0, shownAt: 0, timer: null, cfg: null };
 
-  const cfgKey = (c = settings) => `ballpark:v2:best:${c.size}:${c.tol}:${c.target}:${c.time}:${c.ops.slice().sort().join('')}`;
-  const cfgText = (c = settings) => `Size ${c.size} · ±${c.tol}% · ${c.target} in ${mmss(c.time)}`;
+  const cfgKey = (c = settings) => `ballpark:v2:best:${c.size}:${c.tol}:${c.target}:${c.time}:${c.ops.slice().sort().join('')}` + (c.misses ? `:x${c.misses}` : '');
+  const cfgText = (c = settings) => `Size ${c.size} · ±${c.tol}% · ${c.target} in ${mmss(c.time)}` + (c.misses ? ` · ${c.misses} misses max` : '');
+  const advLabel = (c) => `${c.target} in ${mmss(c.time)} · ±${c.tol}%` + (c.misses ? ` · ${c.misses}✗` : '');
 
-  function show(phase) { S.phase = phase; ['setup', 'play', 'done'].forEach((p) => { $(p).hidden = p !== (phase === 'ending' ? 'play' : phase); }); }
+  function show(phase) {
+    S.phase = phase;
+    ['home', 'quick', 'setup', 'prefs', 'play', 'done'].forEach((p) => { $(p).hidden = p !== (phase === 'ending' ? 'play' : phase); });
+    $('clock').hidden = ['home', 'quick', 'prefs'].includes(phase);
+  }
   function setHair(frac) { const pct = Math.min(1, Math.max(0, frac)) * 100; $('hair').style.left = pct + '%'; $('fill').style.width = pct + '%'; }
 
-  /* ---------- setup ---------- */
+  /* ---------- haptics ---------- */
+  function buzz(kind) {
+    if (!prefs.haptics || !navigator.vibrate) return;
+    try { navigator.vibrate(kind === 'hit' ? 15 : kind === 'miss' ? [35, 60, 35] : [20, 50, 20, 50, 40]); } catch (e) {}
+  }
+
+  /* ---------- weak-spot stats ---------- */
+  const stats = store.get('ballpark:v2:stats', {});
+  function record(op, hit) {
+    if (!OP_NAME[op]) return;
+    const s = stats[op] || (stats[op] = { n: 0, hit: 0 });
+    s.n++; if (hit) s.hit++;
+    store.set('ballpark:v2:stats', stats);
+  }
+  const DRILL_MIN = 5;
+  function weakest() {
+    const rows = Object.keys(stats).filter((op) => OP_NAME[op] && stats[op].n >= DRILL_MIN);
+    rows.sort((x, y) => stats[x].hit / stats[x].n - stats[y].hit / stats[y].n || stats[y].n - stats[x].n);
+    return rows[0] || null;
+  }
+  function renderWeak() {
+    const ops = Object.keys(stats).filter((op) => OP_NAME[op] && stats[op].n > 0);
+    const list = $('weakList'); list.innerHTML = '';
+    $('weakList').hidden = !ops.length;
+    ops.sort((x, y) => stats[x].hit / stats[x].n - stats[y].hit / stats[y].n);
+    ops.forEach((op) => {
+      const s = stats[op], acc = s.hit / s.n;
+      const li = document.createElement('li');
+      const name = document.createElement('span'); name.textContent = OP_NAME[op];
+      const bar = document.createElement('span'); bar.className = 'bar';
+      const fill = document.createElement('i'); fill.style.width = Math.round(acc * 100) + '%'; if (acc < 0.7) fill.className = 'low';
+      bar.appendChild(fill);
+      const num = document.createElement('span'); num.className = 'num';
+      num.innerHTML = `<b>${Math.round(acc * 100)}%</b> · ${s.hit}/${s.n}`;
+      li.append(name, bar, num); list.appendChild(li);
+    });
+    const w = weakest();
+    $('drillBtn').hidden = !w;
+    if (w) $('drillBtn').textContent = `Drill ${OP_NAME[w].toLowerCase()} (${Math.round(100 * stats[w].hit / stats[w].n)}%)`;
+    $('weakNote').textContent = !ops.length
+      ? 'Play a few rounds and your accuracy by problem type shows up here.'
+      : w ? 'Drills are 3 questions of your weakest type, at your Quick difficulty.' : `Answer ${DRILL_MIN} of a type to unlock a drill for it.`;
+  }
+
+  /* ---------- home, quick setup, settings ---------- */
+  const quick = Object.assign({ level: 'medium', est: false }, store.get('ballpark:v2:quick', {}));
+  if (!QLEVELS[quick.level]) quick.level = 'medium';
+  quick.est = !!quick.est;
+  const saveQuick = () => store.set('ballpark:v2:quick', quick);
+  const quickKey = (c) => `ballpark:v2:quickbest:${c.level}:${c.est ? 'est' : 'exact'}`;
+  const cap = (s) => s[0].toUpperCase() + s.slice(1);
+  const quickText = (c) => (c.drill ? `Drill · ${OP_NAME[c.drill]} · ` : '') + `${cap(c.level)} · ${c.tol ? `estimate ±${QTOL}%` : 'exact'}`;
+
+  function openHome() {
+    show('home');
+    $('cfgLabel').textContent = 'Mental math';
+    setHair(0);
+    renderWeak();
+    $('home').scrollTop = 0;
+  }
+  function openAdvanced() { show('setup'); renderSetup(); $('setup').scrollTop = 0; }
+  function openQuick() { show('quick'); renderQuick(); $('quick').scrollTop = 0; }
+  function openPrefs() { show('prefs'); renderPrefs(); $('cfgLabel').textContent = 'Settings'; setHair(0); $('prefs').scrollTop = 0; }
+
+  function renderQuick() {
+    const ex = QEX[quick.est ? 'est' : 'exact'];
+    document.querySelectorAll('#qLevels button').forEach((b) => {
+      b.setAttribute('aria-checked', String(b.dataset.val === quick.level));
+      b.querySelector('small').textContent = ex[QLEVELS[b.dataset.val]];
+    });
+    $('qEst').setAttribute('aria-checked', String(quick.est));
+    $('qSub').textContent = 'Drawn from add, subtract, multiply, divide and percent. ' +
+      (quick.est ? `Anything within ±${QTOL}% of the exact answer counts.` : 'Exact answers only.');
+    const best = store.get(quickKey(quick), null);
+    $('qBest').textContent = best ? `Fastest 3/3 at this level: ${mmss(best / 1000)}` : 'No perfect 3/3 at this level yet';
+    $('cfgLabel').textContent = `Quick · ${quickText({ level: quick.level, tol: quick.est ? QTOL : 0 })}`;
+    setHair(0);
+  }
+
+  $('qLevels').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b || !QLEVELS[b.dataset.val]) return;
+    quick.level = b.dataset.val; saveQuick(); renderQuick();
+  });
+  $('qEst').addEventListener('click', () => { quick.est = !quick.est; saveQuick(); renderQuick(); });
+
+  /* ---------- advanced setup ---------- */
   function renderSetup() {
     $('sSize').value = settings.size; $('sTol').value = settings.tol; $('sTarget').value = settings.target; $('sTime').value = settings.time;
     $('oSize').innerHTML = `${settings.size} <small>${SIZE_EX[settings.size]}</small>`;
@@ -492,11 +981,13 @@ input[type="range"]::-moz-range-thumb {
     $('oTime').textContent = mmss(settings.time);
     const pre = presetOf();
     document.querySelectorAll('#presets button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.val === pre)));
+    document.querySelectorAll('#missSeg button').forEach((b) => b.setAttribute('aria-checked', String(Number(b.dataset.val) === settings.misses)));
     document.querySelectorAll('#ops button').forEach((b) => b.setAttribute('aria-pressed', String(settings.ops.includes(b.dataset.op))));
     $('lead').textContent = `Get ${settings.target} right in ${mmss(settings.time)}.`;
-    $('sub').textContent = `Right means within ±${settings.tol}% of the exact answer. Misses don't end the round, they just cost you time.`;
+    $('sub').textContent = `Right means within ±${settings.tol}% of the exact answer. ` +
+      (settings.misses ? `${settings.misses} wrong answers end the round. Skips don't count.` : "Misses don't end the round, they just cost you time.");
     $('paceLine').innerHTML = `Pace needed: <b>${(settings.time / settings.target).toFixed(1)}s</b> per correct answer`;
-    $('cfgLabel').textContent = `${settings.target} in ${mmss(settings.time)} · ±${settings.tol}%`;
+    $('cfgLabel').textContent = advLabel(settings);
     const best = store.get(cfgKey(), null);
     $('bestLine').textContent = best ? `Fastest clear at these settings: ${mmss(best / 1000)}` : 'Not cleared at these settings yet';
     $('clock').textContent = mmss(settings.time);
@@ -511,6 +1002,10 @@ input[type="range"]::-moz-range-thumb {
     const b = e.target.closest('button'); if (!b || !PRESETS[b.dataset.val]) return;
     Object.assign(settings, PRESETS[b.dataset.val]); save(); renderSetup();
   });
+  $('missSeg').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    settings.misses = Number(b.dataset.val); save(); renderSetup();
+  });
   $('ops').addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
     const op = b.dataset.op, has = settings.ops.includes(op);
@@ -521,32 +1016,69 @@ input[type="range"]::-moz-range-thumb {
 
   /* ---------- play ---------- */
   function start() {
-    S.cfg = JSON.parse(JSON.stringify(settings));
-    S.results = []; S.hits = 0; S.streak = 0; S.bestStreak = 0; S.buf = ''; S.prob = null; S.winAt = 0;
-    S.startAt = Date.now(); S.endAt = S.startAt + S.cfg.time * 1000;
-    $('cfgLabel').textContent = `${S.cfg.target} in ${mmss(S.cfg.time)} · ±${S.cfg.tol}%`;
-    $('ansTol').textContent = `±${S.cfg.tol}%`;
-    $('axL').textContent = `−${S.cfg.tol * 2}%`;
-    $('axR').textContent = `+${S.cfg.tol * 2}%`;
+    S.cfg = Object.assign(JSON.parse(JSON.stringify(settings)), { mode: 'advanced' });
+    beginRound();
+  }
+  function startQuick() {
+    // Three different operations per round, so every round mixes it up
+    S.cfg = { mode: 'quick', level: quick.level, est: quick.est, L: QLEVELS[quick.level], ops: shuffle(QOPS).slice(0, QN), target: QN, tol: quick.est ? QTOL : 0 };
+    beginRound();
+  }
+  function startDrill(op) {
+    // Three of one type at the Quick difficulty. Types without an exact generator always use estimation.
+    const exact = !quick.est && !!QX[op];
+    S.cfg = { mode: 'quick', drill: op, level: quick.level, est: !exact, L: QLEVELS[quick.level], ops: [op, op, op], target: QN, tol: exact ? 0 : QTOL };
+    beginRound();
+  }
+  const isQuick = () => S.cfg && S.cfg.mode === 'quick';
+
+  function beginRound() {
+    const c = S.cfg, q = isQuick();
+    S.results = []; S.hits = 0; S.scored = 0; S.misses = 0; S.retryNext = null; S.streak = 0; S.bestStreak = 0; S.buf = ''; S.prob = null; S.winAt = 0;
+    S.startAt = Date.now(); S.endAt = q ? Infinity : S.startAt + c.time * 1000;
+    $('cfgLabel').textContent = q ? `Quick · ${quickText(c)}` : advLabel(c);
+    $('ansTol').textContent = c.tol ? `±${c.tol}%` : 'exact';
+    $('approx').textContent = c.tol ? '≈' : '=';
+    $('lastWrap').classList.toggle('exact', !c.tol);
+    if (c.tol) { $('axL').textContent = `−${c.tol * 2}%`; $('axR').textContent = `+${c.tol * 2}%`; }
     $('pin').className = 'pin'; $('pin').style.left = '50%';
-    $('lastText').textContent = 'Your last answer lands on this scale. Green means it counted.';
-    const track = $('track'); track.innerHTML = ''; track.style.setProperty('--n', S.cfg.target);
-    for (let i = 0; i < S.cfg.target; i++) track.appendChild(document.createElement('span'));
-    $('liveTarget').textContent = S.cfg.target;
+    $('lastText').textContent = c.tol ? 'Your last answer lands on this scale. Green means it counted.' : 'Exact answers only. Type it and press GO.';
+    $('hint').hidden = true;
+    const track = $('track'); track.innerHTML = ''; track.style.setProperty('--n', c.target);
+    for (let i = 0; i < c.target; i++) track.appendChild(document.createElement('span'));
+    $('liveTarget').textContent = c.target;
+    $('paceChip').hidden = q;
+    $('clock').classList.remove('low');
     updateLive();
     show('play');
     next();
     clearInterval(S.timer); S.timer = setInterval(tick, 100); tick();
   }
 
+  function genFor(op) {
+    const c = S.cfg;
+    if (!isQuick()) return GEN[op](c.size);
+    if (!c.tol) return QX[op](c.L);
+    return (QE[op] || GEN[op])(c.L);
+  }
+
   function next() {
-    let p, tries = 0;
-    do { const op = S.cfg.ops[rint(0, S.cfg.ops.length - 1)]; p = GEN[op](S.cfg.size); tries++; }
-    while (S.prob && p.text === S.prob.text && tries < 6);
+    const c = S.cfg;
+    let op, p, tries = 0, retry = false;
+    if (isQuick()) {
+      if (S.retryNext) { op = S.retryNext; S.retryNext = null; retry = true; }
+      else op = c.ops[S.scored];
+    }
+    do {
+      if (!isQuick()) op = c.ops[rint(0, c.ops.length - 1)];
+      p = genFor(op); tries++;
+    } while (S.prob && p.text === S.prob.text && tries < 6);
+    p.op = op; p.retry = retry; p.exact = !c.tol;
     S.prob = p; S.buf = ''; S.shownAt = Date.now();
-    $('kicker').textContent = KIND[p.kind];
+    $('kicker').textContent = (retry ? 'Retry · ' : '') + KIND[p.kind];
     $('prob').textContent = p.text;
-    $('prob').classList.toggle('long', p.text.length > 11);
+    $('prob').classList.toggle('word', p.kind === 'market');
+    $('prob').classList.toggle('long', p.kind !== 'market' && p.text.length > 11);
     $('ansUnit').textContent = p.unit;
     renderAns();
   }
@@ -579,35 +1111,60 @@ input[type="range"]::-moz-range-thumb {
   function submit() {
     const v = parse(S.buf);
     if (!isFinite(v) || v <= 0) return nudge();
-    const p = S.prob, t = S.cfg.tol / 100;
+    const p = S.prob, c = S.cfg, t = c.tol / 100;
     const err = (v - p.answer) / p.answer;
-    const hit = Math.abs(err) <= t + 1e-9;
-    if (hit) S.hits++;
-    S.streak = hit ? S.streak + 1 : 0;
-    S.bestStreak = Math.max(S.bestStreak, S.streak);
-    const r = { p, shown: displayBuf(S.buf), err, hit, secs: (Date.now() - S.shownAt) / 1000 };
-    S.results.push(r);
-    showLast(r); updateLive();
-    if (S.hits >= S.cfg.target) {
-      S.winAt = Date.now(); clearInterval(S.timer); S.timer = null; S.phase = 'ending';
-      setTimeout(() => finish('win'), 450);
-      return;
+    const hit = t ? Math.abs(err) <= t + 1e-9 : Math.abs(v - p.answer) < 1e-9;
+    if (!p.retry) {
+      S.scored++;
+      if (hit) S.hits++; else S.misses++;
+      S.streak = hit ? S.streak + 1 : 0;
+      S.bestStreak = Math.max(S.bestStreak, S.streak);
     }
+    record(p.op, hit);
+    buzz(hit ? 'hit' : 'miss');
+    const r = { p, shown: displayBuf(S.buf), err, hit, retry: p.retry, secs: (Date.now() - S.shownAt) / 1000 };
+    S.results.push(r);
+    if (isQuick() && !hit && !p.retry) S.retryNext = p.op;
+    showLast(r); updateLive();
+    if (isQuick()) { if (!quickOver()) next(); return; }
+    if (S.hits >= c.target) return endSoon('win', 450);
+    if (c.misses && S.misses >= c.misses) return endSoon('misses', 450);
     next();
   }
 
   function skip() {
     if (S.phase !== 'play') return;
-    const r = { p: S.prob, skipped: true, secs: (Date.now() - S.shownAt) / 1000 };
-    S.results.push(r); S.streak = 0;
-    showLast(r); updateLive(); next();
+    const p = S.prob;
+    if (!p.retry) { S.scored++; S.streak = 0; }
+    record(p.op, false);
+    const r = { p, skipped: true, retry: p.retry, secs: (Date.now() - S.shownAt) / 1000 };
+    S.results.push(r);
+    showLast(r); updateLive();
+    if (quickOver()) return;
+    next();
+  }
+
+  function endSoon(reason, ms) {
+    S.winAt = Date.now(); clearInterval(S.timer); S.timer = null; S.phase = 'ending';
+    setTimeout(() => finish(reason), ms);
+  }
+  // Quick rounds end after three scored questions and any pending retry
+  function quickOver() {
+    if (!isQuick() || S.scored < QN || S.retryNext) return false;
+    setHair(1);
+    endSoon('done', 900);
+    return true;
   }
 
   function showLast(r) {
-    const pin = $('pin'), eq = `${r.p.text} = ${fmtAns(r.p.answer)}${r.p.unit}`;
+    const pin = $('pin'), eq = `${r.p.text} = ${fmtRes(r.p.answer)}${r.p.unit}`;
     if (r.skipped) {
       pin.className = 'pin';
       $('lastText').innerHTML = `<span class="eq"></span><span class="chip skip">skipped</span>`;
+    } else if (!S.cfg.tol) {
+      pin.className = 'pin';
+      $('lastText').innerHTML = `<span class="eq"></span><span class="you"></span><span class="chip ${r.hit ? 'hit' : 'miss'}">${r.hit ? 'right' : 'wrong'}</span>`;
+      $('lastText').querySelector('.you').textContent = `you ${r.shown}${r.p.unit}`;
     } else {
       const t = S.cfg.tol / 100;
       pin.className = 'pin ' + (r.hit ? 'hit' : 'miss');
@@ -615,12 +1172,30 @@ input[type="range"]::-moz-range-thumb {
       $('lastText').innerHTML = `<span class="eq"></span><span class="you"></span><span class="chip ${r.hit ? 'hit' : 'miss'}">${signPct(r.err)} · ${r.hit ? 'counts' : 'miss'}</span>`;
       $('lastText').querySelector('.you').textContent = `you ${r.shown}${r.p.unit}`;
     }
-    $('lastText').querySelector('.eq').textContent = eq;
+    // A word problem is too long to repeat, so name what was asked: "Yearly gym revenue in $ = 25B"
+    $('lastText').querySelector('.eq').textContent = r.p.kind === 'market'
+      ? `${r.p.text.split('. ').pop().replace(/\?$/, '')} = ${fmtRes(r.p.answer)}` : eq;
+    const tip = r.hit ? '' : tipFor(r.p);
+    $('hint').hidden = !tip;
+    $('hint').textContent = tip ? 'Tip: ' + tip : '';
   }
+
+  // Quick answers are small enough to show in full; advanced ones get compact K/M/B
+  const fmtRes = (x) => (isQuick() && x < 1e6 ? full(x) : fmtAns(x));
 
   function updateLive() {
     $('liveHits').textContent = S.hits;
+    if (isQuick()) {
+      // One segment per scored question, coloured by how it went
+      const scored = S.results.filter((r) => !r.retry);
+      [...$('track').children].forEach((s, i) => { const r = scored[i]; s.className = !r ? '' : r.hit ? 'on' : 'miss'; });
+      $('missChip').hidden = true;
+      return;
+    }
     [...$('track').children].forEach((s, i) => s.classList.toggle('on', i < S.hits));
+    const c = S.cfg, chip = $('missChip');
+    chip.hidden = !c.misses;
+    if (c.misses) { const left = c.misses - S.misses; chip.textContent = `${left}✗ left`; chip.className = 'chip ' + (left <= 1 ? 'miss' : 'skip'); }
   }
 
   function updatePace(frac) {
@@ -633,6 +1208,12 @@ input[type="range"]::-moz-range-thumb {
 
   function tick() {
     if (S.phase !== 'play') return;
+    if (isQuick()) {
+      // Quick rounds have no limit: the clock counts up, the hairline tracks questions done
+      $('clock').textContent = mmss((Date.now() - S.startAt) / 1000);
+      setHair(S.scored / QN);
+      return;
+    }
     const rem = Math.max(0, S.endAt - Date.now());
     const frac = 1 - rem / (S.cfg.time * 1000);
     $('clock').textContent = mmss(Math.ceil(rem / 1000));
@@ -659,20 +1240,25 @@ input[type="range"]::-moz-range-thumb {
   function finish(reason) {
     clearInterval(S.timer); S.timer = null;
     if (S.phase !== 'play' && S.phase !== 'ending') return;
+    if (S.results.length) markPlayed();
+    if (isQuick()) return finishQuick(reason);
+    $('tip').hidden = false; $('stats').hidden = false;
+    $('againBtn').textContent = 'Run it again'; $('settingsBtn').textContent = 'Change settings';
     const c = S.cfg, win = reason === 'win';
     const answered = S.results.filter((r) => !r.skipped);
     const avgErr = answered.length ? answered.reduce((s, r) => s + Math.abs(r.err), 0) / answered.length : null;
     const avgSecs = S.results.length ? S.results.reduce((s, r) => s + r.secs, 0) / S.results.length : null;
-    const elapsedMs = (win ? S.winAt : Math.min(Date.now(), S.endAt)) - S.startAt;
+    const elapsedMs = (S.winAt ? S.winAt : Math.min(Date.now(), S.endAt)) - S.startAt;
 
     const key = cfgKey(c), prev = store.get(key, null);
     const isBest = win && (prev == null || elapsedMs < prev);
     if (isBest) store.set(key, elapsedMs);
+    if (win) buzz('done');
 
     $('verdict').className = 'verdict ' + (win ? 'win' : 'lose');
-    $('verdict').textContent = win ? 'Cleared' : reason === 'time' ? "Time's up" : 'Ended early';
+    $('verdict').textContent = win ? 'Cleared' : reason === 'time' ? "Time's up" : reason === 'misses' ? 'Out of misses' : 'Ended early';
     $('bigNum').textContent = win ? mmss(elapsedMs / 1000) : `${S.hits}/${c.target}`;
-    $('bigLabel').textContent = win ? `to get ${c.target} right` : reason === 'time' ? `right in ${mmss(c.time)}` : `right after ${mmss(elapsedMs / 1000)}`;
+    $('bigLabel').textContent = win ? `to get ${c.target} right` : reason === 'time' ? `right in ${mmss(c.time)}` : reason === 'misses' ? `right before ${c.misses} misses` : `right after ${mmss(elapsedMs / 1000)}`;
     $('newBest').hidden = !isBest;
     const bestNote = prev == null ? '' : isBest ? ` · previous best ${mmss(prev / 1000)}` : ` · best ${mmss(prev / 1000)}`;
     $('sumMeta').textContent = cfgText(c) + bestNote;
@@ -695,27 +1281,168 @@ input[type="range"]::-moz-range-thumb {
     $('stStreak').textContent = S.bestStreak;
     $('stPace').textContent = avgSecs == null ? '–' : avgSecs.toFixed(1) + 's';
 
+    renderReview();
+    show('done');
+    $('done').scrollTop = 0;
+  }
+
+  function finishQuick(reason) {
+    const c = S.cfg, quit = reason === 'quit', perfect = !quit && S.hits === QN;
+    const elapsedMs = (S.winAt || Date.now()) - S.startAt;
+    const key = quickKey(c), prev = c.drill ? null : store.get(key, null);
+    const isBest = !c.drill && perfect && (prev == null || elapsedMs < prev);
+    if (isBest) store.set(key, elapsedMs);
+    if (perfect) buzz('done');
+
+    $('verdict').className = 'verdict ' + (perfect ? 'win' : quit ? 'lose' : 'neutral');
+    $('verdict').textContent = perfect ? 'Perfect' : quit ? 'Ended early' : 'Done';
+    $('bigNum').textContent = `${S.hits}/${QN}`;
+    $('bigLabel').textContent = `right in ${mmss(elapsedMs / 1000)}`;
+    $('newBest').hidden = !isBest;
+    const bestNote = prev == null ? '' : isBest ? ` · previous best ${mmss(prev / 1000)}` : ` · best 3/3 ${mmss(prev / 1000)}`;
+    $('sumMeta').textContent = quickText(c) + bestNote;
+    $('tip').hidden = true; $('stats').hidden = true;
+    $('againBtn').textContent = c.drill ? 'Drill again' : 'Go again';
+    $('settingsBtn').textContent = c.drill ? 'Home' : 'Change difficulty';
+    renderReview();
+    show('done');
+    $('done').scrollTop = 0;
+  }
+
+  function renderReview() {
     const list = $('review'); list.innerHTML = '';
     if (!S.results.length) { const li = document.createElement('li'); li.className = 'empty'; li.textContent = 'No problems attempted this round.'; list.appendChild(li); }
     S.results.forEach((r) => {
       const li = document.createElement('li');
       const q = document.createElement('div'); q.className = 'q';
-      const a = document.createElement('span'); a.textContent = `${r.p.text} = ${fmtAns(r.p.answer)}${r.p.unit}`;
-      const b = document.createElement('span'); b.textContent = r.skipped ? 'skipped' : `you ${r.shown}${r.p.unit}`;
+      const a = document.createElement('span'); a.textContent = `${r.p.text} = ${fmtRes(r.p.answer)}${r.p.unit}`;
+      const b = document.createElement('span'); b.textContent = (r.retry ? 'retry · ' : '') + (r.skipped ? 'skipped' : `you ${r.shown}${r.p.unit}`);
       q.append(a, b);
+      if (!r.hit) { const t = document.createElement('span'); t.className = 'rtip'; t.textContent = 'Tip: ' + tipFor(r.p); q.appendChild(t); }
       const chip = document.createElement('span');
       chip.className = 'chip ' + (r.skipped ? 'skip' : r.hit ? 'hit' : 'miss');
-      chip.textContent = r.skipped ? 'skip' : signPct(r.err);
+      chip.textContent = r.skipped ? 'skip' : r.p.exact ? (r.hit ? 'right' : 'wrong') : signPct(r.err);
       li.append(q, chip); list.appendChild(li);
     });
-    show('done');
-    $('done').scrollTop = 0;
   }
 
+  /* ---------- daily reminder ----------
+     Best effort, no server: the page keeps a small state record in Cache Storage (the service worker
+     can't read localStorage), and Chrome's Periodic Background Sync wakes the service worker now and
+     then to decide whether to notify. Calendar events are offered as the reliable alternative. */
+  const META_CACHE = 'ballpark-meta', META_URL = './__meta';
+  const dayKey = (d = new Date()) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+  async function writeMeta(patch) {
+    try {
+      const cache = await caches.open(META_CACHE);
+      const old = await cache.match(META_URL);
+      const meta = Object.assign(old ? await old.json() : {}, { reminder: prefs.reminder, remindAt: prefs.remindAt }, patch || {});
+      await cache.put(META_URL, new Response(JSON.stringify(meta), { headers: { 'content-type': 'application/json' } }));
+    } catch (e) {}
+  }
+  function markPlayed() { store.set('ballpark:v2:lastPlayed', dayKey()); writeMeta({ lastPlayed: dayKey() }); }
+
+  const swReady = () => (navigator.serviceWorker
+    ? Promise.race([navigator.serviceWorker.ready, new Promise((r) => setTimeout(() => r(null), 3000))])
+    : Promise.resolve(null));
+  const REMIND_ON_NOTE = 'On. Chrome wakes the app in the background now and then, so the reminder can come later than the time you set. Add a calendar event below if you want it exactly on time.';
+
+  async function enableReminder() {
+    if (!('Notification' in window)) return 'This browser can\'t show notifications. Use a calendar event below instead.';
+    const perm = await Notification.requestPermission();
+    if (perm !== 'granted') return 'Notifications are blocked for this app. Allow them in your phone settings, or use a calendar event below.';
+    const reg = await swReady();
+    if (!reg || !('periodicSync' in reg)) return 'This browser can\'t run background reminders. Use a calendar event below instead.';
+    try {
+      const st = await navigator.permissions.query({ name: 'periodic-background-sync' }).catch(() => null);
+      if (st && st.state === 'denied') throw new Error('denied');
+      await reg.periodicSync.register('ballpark-reminder', { minInterval: 6 * 60 * 60 * 1000 });
+    } catch (e) {
+      return 'Chrome wouldn\'t schedule background checks. Either the app isn\'t installed to your home screen, or Chrome hasn\'t allowed it background time yet (that comes with regular use). Use a calendar event below for now.';
+    }
+    prefs.reminder = true; savePrefs(); await writeMeta();
+    return REMIND_ON_NOTE;
+  }
+  async function disableReminder() {
+    prefs.reminder = false; savePrefs(); await writeMeta();
+    const reg = await swReady();
+    try { if (reg && reg.periodicSync) await reg.periodicSync.unregister('ballpark-reminder'); } catch (e) {}
+  }
+
+  function renderPrefs(note) {
+    $('pHaptics').setAttribute('aria-checked', String(prefs.haptics));
+    $('pRemind').setAttribute('aria-checked', String(prefs.reminder));
+    $('pTime').value = prefs.remindAt;
+    if (note != null) $('remindNote').textContent = note;
+    else $('remindNote').textContent = prefs.reminder ? REMIND_ON_NOTE : 'Works in the installed app on Android Chrome.';
+  }
+
+  $('pHaptics').addEventListener('click', () => { prefs.haptics = !prefs.haptics; savePrefs(); renderPrefs(); buzz('hit'); });
+  $('pRemind').addEventListener('click', async () => {
+    if (prefs.reminder) { await disableReminder(); renderPrefs('Off.'); return; }
+    $('remindNote').textContent = 'Setting up…';
+    const note = await enableReminder();
+    renderPrefs(note);
+  });
+  $('pTime').addEventListener('change', (e) => {
+    if (!/^\d{2}:\d{2}$/.test(e.target.value)) return;
+    prefs.remindAt = e.target.value; savePrefs(); writeMeta();
+  });
+
+  // Calendar fallback: a daily repeating event at the chosen time
+  function nextStart() {
+    const [h, m] = prefs.remindAt.split(':').map(Number), d = new Date();
+    d.setHours(h, m, 0, 0);
+    if (d <= new Date()) d.setDate(d.getDate() + 1);
+    return d;
+  }
+  const stamp = (d) => `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}T${String(d.getHours()).padStart(2, '0')}${String(d.getMinutes()).padStart(2, '0')}00`;
+  const appUrl = () => location.origin + location.pathname;
+  $('calGoogle').addEventListener('click', () => {
+    const s = nextStart(), e = new Date(s.getTime() + 5 * 60000);
+    const url = 'https://calendar.google.com/calendar/render?action=TEMPLATE' +
+      '&text=' + encodeURIComponent('Ballpark: 3 quick ones') +
+      '&details=' + encodeURIComponent('A minute of mental math: ' + appUrl()) +
+      '&dates=' + stamp(s) + '/' + stamp(e) +
+      '&recur=' + encodeURIComponent('RRULE:FREQ=DAILY');
+    window.open(url, '_blank', 'noopener');
+  });
+  $('calIcs').addEventListener('click', () => {
+    const s = nextStart(), now = new Date();
+    const ics = [
+      'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Ballpark//Mental math//EN', 'BEGIN:VEVENT',
+      `UID:ballpark-${now.getTime()}@ballpark`, `DTSTAMP:${now.toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '')}`, `DTSTART:${stamp(s)}`, 'DURATION:PT5M',
+      'RRULE:FREQ=DAILY', 'SUMMARY:Ballpark: 3 quick ones', `DESCRIPTION:A minute of mental math: ${appUrl()}`,
+      'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Ballpark: 3 quick ones', 'TRIGGER:PT0M', 'END:VALARM',
+      'END:VEVENT', 'END:VCALENDAR'
+    ].join('\r\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' }));
+    a.download = 'ballpark-reminder.ics';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  });
+
+  let resetArmed = false;
+  $('resetStats').addEventListener('click', () => {
+    if (!resetArmed) { resetArmed = true; $('resetStats').textContent = 'Tap again to reset'; setTimeout(() => { resetArmed = false; $('resetStats').textContent = 'Reset weak-spot stats'; }, 3000); return; }
+    Object.keys(stats).forEach((k) => delete stats[k]); store.set('ballpark:v2:stats', stats);
+    resetArmed = false; $('resetStats').textContent = 'Stats reset';
+  });
+
   /* ---------- wiring ---------- */
+  const again = () => (isQuick() ? (S.cfg.drill ? startDrill(S.cfg.drill) : startQuick()) : start());
+  $('goQuick').addEventListener('click', openQuick);
+  $('goAdvanced').addEventListener('click', openAdvanced);
+  $('goPrefs').addEventListener('click', openPrefs);
+  $('drillBtn').addEventListener('click', () => { const w = weakest(); if (w) startDrill(w); });
+  $('quickBack').addEventListener('click', openHome);
+  $('setupBack').addEventListener('click', openHome);
+  $('prefsBack').addEventListener('click', openHome);
+  $('qStart').addEventListener('click', startQuick);
   $('startBtn').addEventListener('click', start);
-  $('againBtn').addEventListener('click', start);
-  $('settingsBtn').addEventListener('click', () => { show('setup'); renderSetup(); });
+  $('againBtn').addEventListener('click', again);
+  $('settingsBtn').addEventListener('click', () => (isQuick() ? (S.cfg.drill ? openHome() : openQuick()) : openAdvanced()));
   $('tipBtn').addEventListener('click', () => { if (!tipChange) return; Object.assign(settings, tipChange); save(); renderSetup(); start(); });
   $('skipBtn').addEventListener('click', skip);
   $('endBtn').addEventListener('click', () => finish('quit'));
@@ -731,14 +1458,20 @@ input[type="range"]::-moz-range-thumb {
       else if (k === 'Enter') { e.preventDefault(); press('go'); }
       else if (k === 'Tab') { e.preventDefault(); skip(); }
       else if (k === 'Escape') finish('quit');
-    } else if ((S.phase === 'setup' || S.phase === 'done') && k === 'Enter') {
+    } else if (S.phase === 'prefs') {
+      if (k === 'Escape') openHome();
+    } else if (S.phase === 'setup' || S.phase === 'quick' || S.phase === 'done') {
+      if (k === 'Escape' && S.phase !== 'done') { openHome(); return; }
+      if (k !== 'Enter') return;
       const ae = document.activeElement;
-      if (ae && ae.tagName === 'BUTTON' && ae !== $('startBtn') && ae !== $('againBtn')) return;
-      e.preventDefault(); start();
+      if (ae && ae.tagName === 'BUTTON' && ![$('startBtn'), $('againBtn'), $('qStart')].includes(ae)) return;
+      e.preventDefault();
+      if (S.phase === 'quick') startQuick(); else if (S.phase === 'setup') start(); else again();
     }
   });
 
-  renderSetup();
+  if (prefs.reminder) writeMeta({ lastPlayed: store.get('ballpark:v2:lastPlayed', null) });
+  openHome();
 })();
 </script>
 <script>

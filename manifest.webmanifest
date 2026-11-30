@@ -1,7 +1,7 @@
 {
   "name": "Ballpark Mental Math",
   "short_name": "Ballpark",
-  "description": "Estimation mental math drill: get N answers within tolerance before the clock runs out.",
+  "description": "Mental math drills: quick three-question rounds and a tunable timed estimation mode.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
